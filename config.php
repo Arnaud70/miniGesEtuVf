@@ -27,6 +27,8 @@ class Database {
 
 // Démarrer la session UNIQUEMENT si elle n'est pas déjà active
 if (session_status() === PHP_SESSION_NONE) {
+    // Session expire quand le navigateur se ferme
+    session_set_cookie_params(0); // 0 = expire à la fermeture du navigateur
     session_start();
 }
 ?>

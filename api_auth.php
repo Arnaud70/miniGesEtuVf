@@ -1,5 +1,5 @@
 <?php
-// api_auth.php - VERSION SIMPLIFIÉE SANS "SE SOUVENIR DE MOI"
+// api_auth.php - SANS VÉRIFICATION AUTOMATIQUE DE SESSION
 header('Content-Type: application/json');
 include 'config.php';
 
@@ -32,6 +32,9 @@ switch($action) {
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if($user && password_verify($motdepasse, $user['motdepasse'])) {
+            // Régénérer l'ID de session pour plus de sécurité
+            session_regenerate_id(true);
+            
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['user_nom'] = $user['nom'];
             $_SESSION['user_prenom'] = $user['prenom'];
@@ -51,6 +54,25 @@ switch($action) {
         }
         break;
 
+    case 'logout':
+        // Détruire complètement la session
+        $_SESSION = array();
+        
+        // Détruire le cookie de session
+        if (ini_get("session.use_cookies")) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000,
+                $params["path"], $params["domain"],
+                $params["secure"], $params["httponly"]
+            );
+        }
+        
+        // Détruire la session
+        session_destroy();
+        
+        echo json_encode(["success" => true, "message" => "Déconnexion réussie"]);
+        break;
+
     case 'forgot_password':
         $identifiant = $data['email'] ?? '';
         
@@ -60,17 +82,14 @@ switch($action) {
         }
         
         try {
-            // Chercher l'utilisateur par identifiant
             $stmt = $db->prepare("SELECT * FROM utilisateurs WHERE identifiant = ?");
             $stmt->execute([$identifiant]);
             $user = $stmt->fetch(PDO::FETCH_ASSOC);
             
             if($user) {
-                // Générer le token
                 $reset_token = bin2hex(random_bytes(32));
                 $token_expiry = date('Y-m-d H:i:s', strtotime('+1 hour'));
                 
-                // Vérifier et ajouter les colonnes reset si nécessaire
                 $checkResetToken = $db->query("SHOW COLUMNS FROM utilisateurs LIKE 'reset_token'");
                 if($checkResetToken->rowCount() == 0) {
                     $db->exec("ALTER TABLE utilisateurs 
@@ -81,7 +100,6 @@ switch($action) {
                 $stmt = $db->prepare("UPDATE utilisateurs SET reset_token = ?, reset_token_expiry = ? WHERE id = ?");
                 $stmt->execute([$reset_token, $token_expiry, $user['id']]);
                 
-                // Générer le lien
                 $base_url = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'];
                 $app_path = dirname($_SERVER['PHP_SELF']);
                 $reset_link = $base_url . $app_path . "/reset_password.php?token=" . $reset_token;

@@ -803,7 +803,7 @@
     <script>
         // URL de base de l'API
         const API_BASE = '';
-            
+
         // Système de modals
         const ModalManager = {
             // Afficher un modal de confirmation
@@ -826,11 +826,11 @@
                             </div>
                         </div>
                     `;
-                    
+
                     document.body.appendChild(modal);
-                    
+
                     setTimeout(() => modal.classList.add('show'), 100);
-                    
+
                     const closeModal = (result) => {
                         modal.classList.remove('show');
                         setTimeout(() => {
@@ -840,7 +840,7 @@
                             resolve(result);
                         }, 300);
                     };
-                    
+
                     modal.querySelector('.modal-close').addEventListener('click', () => closeModal(false));
                     modal.querySelector('#modal-cancel').addEventListener('click', () => closeModal(false));
                     modal.querySelector('#modal-confirm').addEventListener('click', () => closeModal(true));
@@ -869,11 +869,11 @@
                             </div>
                         </div>
                     `;
-                    
+
                     document.body.appendChild(modal);
-                    
+
                     setTimeout(() => modal.classList.add('show'), 100);
-                    
+
                     const closeModal = () => {
                         modal.classList.remove('show');
                         setTimeout(() => {
@@ -883,7 +883,7 @@
                             resolve();
                         }, 300);
                     };
-                    
+
                     modal.querySelector('.modal-close').addEventListener('click', closeModal);
                     modal.querySelector('#modal-ok').addEventListener('click', closeModal);
                     modal.addEventListener('click', (e) => {
@@ -897,7 +897,7 @@
                 return new Promise((resolve) => {
                     const modal = document.createElement('div');
                     modal.className = 'modal-overlay';
-                    
+
                     let formHTML = '';
                     fields.forEach(field => {
                         formHTML += `
@@ -911,7 +911,7 @@
                             </div>
                         `;
                     });
-                    
+
                     modal.innerHTML = `
                         <div class="modal-content">
                             <div class="modal-header">
@@ -929,11 +929,11 @@
                             </div>
                         </div>
                     `;
-                    
+
                     document.body.appendChild(modal);
-                    
+
                     setTimeout(() => modal.classList.add('show'), 100);
-                    
+
                     const closeModal = (result = null) => {
                         modal.classList.remove('show');
                         setTimeout(() => {
@@ -943,10 +943,10 @@
                             resolve(result);
                         }, 300);
                     };
-                    
+
                     const form = modal.querySelector('#modal-form');
                     const submitBtn = modal.querySelector('#modal-submit');
-                    
+
                     form.addEventListener('submit', (e) => {
                         e.preventDefault();
                         const formData = {};
@@ -955,11 +955,11 @@
                         });
                         closeModal(formData);
                     });
-                    
+
                     submitBtn.addEventListener('click', () => {
                         form.dispatchEvent(new Event('submit'));
                     });
-                    
+
                     modal.querySelector('.modal-close').addEventListener('click', () => closeModal());
                     modal.querySelector('#modal-cancel').addEventListener('click', () => closeModal());
                     modal.addEventListener('click', (e) => {
@@ -968,34 +968,34 @@
                 });
             }
         };
-        
+
         // Fonctions pour les notifications
         function showNotification(message, type = 'success') {
             const existingNotifications = document.querySelectorAll('.notification');
             existingNotifications.forEach(notif => notif.remove());
-            
+
             const notification = document.createElement('div');
             notification.className = `notification ${type}`;
             notification.innerHTML = `
                 <span>${message}</span>
                 <button class="notification-close">&times;</button>
             `;
-            
+
             document.body.appendChild(notification);
-            
+
             setTimeout(() => notification.classList.add('show'), 100);
-            
+
             const autoClose = setTimeout(() => {
                 closeNotification(notification);
             }, 5000);
-            
+
             const closeBtn = notification.querySelector('.notification-close');
             closeBtn.addEventListener('click', () => {
                 clearTimeout(autoClose);
                 closeNotification(notification);
             });
         }
-        
+
         function closeNotification(notification) {
             notification.classList.remove('show');
             setTimeout(() => {
@@ -1004,7 +1004,7 @@
                 }
             }, 300);
         }
-        
+
         // Fonctions API
         async function apiCall(endpoint, options = {}) {
             try {
@@ -1015,44 +1015,60 @@
                     },
                     ...options
                 });
-                
+
                 if (!response.ok) {
                     throw new Error(`HTTP error! status: ${response.status}`);
                 }
-                
+
                 const result = await response.json();
                 return result;
-                
+
             } catch (error) {
                 console.error('Erreur API:', error);
                 return { success: false, message: 'Erreur de connexion au serveur' };
             }
         }
-        
+
         // Fonction pour vérifier la session au chargement
         async function checkSession() {
             console.log("🔍 Vérification de la session...");
-            
+
             try {
-                // Essayer d'accéder à une API protégée
-                const response = await fetch('api_etudiants.php');
-                const data = await response.json();
-                
-                // Si on reçoit des données (et non une erreur d'authentification)
-                if (!data.error && !data.message?.includes('non authentifié')) {
-                    console.log("✅ Session active détectée");
+                const response = await fetch('api_auth.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        action: 'check_session'
+                    })
+                });
+
+                const result = await response.json();
+                console.log("📋 Résultat vérification session:", result);
+
+                if (result.success) {
+                    console.log("✅ Session active détectée pour:", result.user.nom);
                     document.getElementById('login-page').style.display = 'none';
                     document.getElementById('main-app').style.display = 'block';
                     showPage('dashboard');
                     return true;
+                } else {
+                    console.log("❌ Aucune session active");
+                    // Forcer l'affichage de la page de login
+                    document.getElementById('login-page').style.display = 'flex';
+                    document.getElementById('main-app').style.display = 'none';
+                    return false;
                 }
             } catch (error) {
-                console.log("❌ Aucune session active ou erreur:", error);
+                console.log("❌ Erreur vérification session:", error);
+                // En cas d'erreur, afficher la page de login
+                document.getElementById('login-page').style.display = 'flex';
+                document.getElementById('main-app').style.display = 'none';
+                return false;
             }
-            
-            return false;
         }
-        
+
         // Fonction pour mot de passe oublié avec modal
         async function showForgotPasswordModal() {
             const result = await ModalManager.prompt(
@@ -1069,7 +1085,7 @@
                 'Générer le lien',
                 'Annuler'
             );
-            
+
             if (result) {
                 const apiResult = await apiCall('api_auth.php', {
                     method: 'POST',
@@ -1078,7 +1094,7 @@
                         email: result.identifiant
                     })
                 });
-                
+
                 if (apiResult.success) {
                     await ModalManager.alert('Lien généré', apiResult.message, 'Fermer');
                 } else {
@@ -1086,18 +1102,18 @@
                 }
             }
         }
-        
+
         // Fonction pour charger les étudiants
         async function loadStudentsTable() {
             const data = await apiCall('api_etudiants.php');
             const tableBody = document.getElementById('students-table');
             tableBody.innerHTML = '';
-            
+
             if (data.success === false) {
                 tableBody.innerHTML = '<tr><td colspan="6" class="text-center">Erreur de chargement</td></tr>';
                 return;
             }
-            
+
             data.forEach(etudiant => {
                 const row = document.createElement('tr');
                 row.innerHTML = `
@@ -1117,14 +1133,14 @@
                 `;
                 tableBody.appendChild(row);
             });
-            
+
             document.querySelectorAll('.edit-student').forEach(button => {
                 button.addEventListener('click', function() {
                     const studentId = this.getAttribute('data-id');
                     editStudent(studentId);
                 });
             });
-            
+
             document.querySelectorAll('.delete-student').forEach(button => {
                 button.addEventListener('click', function() {
                     const studentId = this.getAttribute('data-id');
@@ -1132,18 +1148,18 @@
                 });
             });
         }
-        
+
         // Fonction pour charger les filières
         async function loadFilieresTable() {
             const data = await apiCall('api_filieres.php');
             const tableBody = document.getElementById('filieres-table');
             tableBody.innerHTML = '';
-            
+
             if (data.success === false) {
                 tableBody.innerHTML = '<tr><td colspan="3" class="text-center">Erreur de chargement</td></tr>';
                 return;
             }
-            
+
             data.forEach(filiere => {
                 const row = document.createElement('tr');
                 row.innerHTML = `
@@ -1160,14 +1176,14 @@
                 `;
                 tableBody.appendChild(row);
             });
-            
+
             document.querySelectorAll('.edit-filiere').forEach(button => {
                 button.addEventListener('click', function() {
                     const filiereId = this.getAttribute('data-id');
                     editFiliere(filiereId);
                 });
             });
-            
+
             document.querySelectorAll('.delete-filiere').forEach(button => {
                 button.addEventListener('click', function() {
                     const filiereId = this.getAttribute('data-id');
@@ -1175,15 +1191,15 @@
                 });
             });
         }
-        
+
         // Fonction pour charger les options de filière
         async function loadFiliereOptions() {
             const data = await apiCall('api_filieres.php');
             const filiereSelect = document.getElementById('filiere');
             const editFiliereSelect = document.getElementById('edit-filiere');
-            
+
             if (data.success === false) return;
-            
+
             if (filiereSelect) {
                 filiereSelect.innerHTML = '<option value="">Sélectionner une filière</option>';
                 data.forEach(filiere => {
@@ -1193,7 +1209,7 @@
                     filiereSelect.appendChild(option);
                 });
             }
-            
+
             if (editFiliereSelect) {
                 editFiliereSelect.innerHTML = '<option value="">Sélectionner une filière</option>';
                 data.forEach(filiere => {
@@ -1204,7 +1220,7 @@
                 });
             }
         }
-        
+
         // Fonction pour ajouter un étudiant
         async function addStudent(studentData) {
             return await apiCall('api_etudiants.php', {
@@ -1212,7 +1228,7 @@
                 body: JSON.stringify(studentData)
             });
         }
-        
+
         // Fonction pour modifier un étudiant
         async function updateStudent(studentData) {
             return await apiCall('api_etudiants.php', {
@@ -1220,29 +1236,29 @@
                 body: JSON.stringify(studentData)
             });
         }
-        
+
         // Fonction pour supprimer un étudiant avec confirmation modal
         async function deleteStudent(id) {
             const etudiant = await apiCall(`api_etudiants.php?id=${id}`);
-            
+
             if (etudiant.success === false) {
                 showNotification("Erreur lors de la récupération de l'étudiant", "error");
                 return;
             }
-            
+
             const confirm = await ModalManager.confirm(
                 'Supprimer l\'étudiant',
                 `Êtes-vous sûr de vouloir supprimer l'étudiant <strong>${etudiant.prenom} ${etudiant.nom}</strong> ? Cette action est irréversible.`,
                 'Supprimer',
                 'Annuler'
             );
-            
+
             if (!confirm) return;
-            
+
             const result = await apiCall(`api_etudiants.php?id=${id}`, {
                 method: 'DELETE'
             });
-            
+
             if (result.success) {
                 showNotification("Étudiant supprimé avec succès !", "success");
                 loadStudentsTable();
@@ -1251,7 +1267,7 @@
                 showNotification("Erreur lors de la suppression", "error");
             }
         }
-        
+
         // Fonction pour ajouter une filière
         async function addFiliere(nom) {
             return await apiCall('api_filieres.php', {
@@ -1259,7 +1275,7 @@
                 body: JSON.stringify({ nom })
             });
         }
-        
+
         // Fonction pour modifier une filière
         async function updateFiliere(filiereData) {
             return await apiCall('api_filieres.php', {
@@ -1267,20 +1283,20 @@
                 body: JSON.stringify(filiereData)
             });
         }
-        
+
         // Fonction pour supprimer une filière avec confirmation modal
         async function deleteFiliere(id) {
             const filiere = await apiCall(`api_filieres.php?id=${id}`);
-            
+
             if (filiere.success === false) {
                 showNotification("Erreur lors de la récupération de la filière", "error");
                 return;
             }
-            
+
             // Vérifier si la filière est utilisée
             const etudiantsData = await apiCall('api_etudiants.php');
             const etudiantsDansFiliere = etudiantsData.filter(e => e.filiere_id == id);
-            
+
             if (etudiantsDansFiliere.length > 0) {
                 await ModalManager.alert(
                     'Impossible de supprimer',
@@ -1289,20 +1305,20 @@
                 );
                 return;
             }
-            
+
             const confirm = await ModalManager.confirm(
                 'Supprimer la filière',
                 `Êtes-vous sûr de vouloir supprimer la filière <strong>${filiere.nom}</strong> ? Cette action est irréversible.`,
                 'Supprimer',
                 'Annuler'
             );
-            
+
             if (!confirm) return;
-            
+
             const result = await apiCall(`api_filieres.php?id=${id}`, {
                 method: 'DELETE'
             });
-            
+
             if (result.success) {
                 showNotification("Filière supprimée avec succès !", "success");
                 loadFilieresTable();
@@ -1311,20 +1327,20 @@
                 showNotification(result.message || "Erreur lors de la suppression", "error");
             }
         }
-        
+
         // Fonction pour charger le tableau de bord
         async function loadDashboard() {
             const [etudiantsData, filieresData] = await Promise.all([
                 apiCall('api_etudiants.php'),
                 apiCall('api_filieres.php')
             ]);
-            
+
             if (etudiantsData.success !== false) {
                 document.getElementById('total-etudiants').textContent = etudiantsData.length;
-                
+
                 const recentStudents = document.getElementById('recent-students');
                 recentStudents.innerHTML = '';
-                
+
                 const recent = [...etudiantsData].slice(0, 5);
                 recent.forEach(etudiant => {
                     const row = document.createElement('tr');
@@ -1336,23 +1352,23 @@
                     recentStudents.appendChild(row);
                 });
             }
-            
+
             if (filieresData.success !== false) {
                 document.getElementById('total-filieres').textContent = filieresData.length;
             }
         }
-        
+
         // Fonction pour éditer un étudiant
         async function editStudent(id) {
             const data = await apiCall(`api_etudiants.php?id=${id}`);
-            
+
             if (data.success === false) {
                 showNotification("Erreur lors du chargement de l'étudiant", "error");
                 return;
             }
-            
+
             const etudiant = data;
-            
+
             document.getElementById('edit-student-id').value = etudiant.id;
             document.getElementById('edit-nom').value = etudiant.nom;
             document.getElementById('edit-prenom').value = etudiant.prenom;
@@ -1366,50 +1382,50 @@
             document.getElementById('edit-email').value = etudiant.email;
             document.getElementById('edit-parcours').value = etudiant.parcours || '';
             document.getElementById('edit-niveau_etudes').value = etudiant.niveau_etudes || '';
-            
+
             await loadFiliereOptions();
-            
+
             setTimeout(() => {
                 document.getElementById('edit-filiere').value = etudiant.filiere_id;
             }, 100);
-            
+
             showPage('modifier-etudiant');
         }
-        
+
         // Fonction pour éditer une filière
         async function editFiliere(id) {
             const data = await apiCall(`api_filieres.php?id=${id}`);
-            
+
             if (data.success === false) {
                 showNotification("Erreur lors du chargement de la filière", "error");
                 return;
             }
-            
+
             const filiere = data;
-            
+
             document.getElementById('edit-filiere-id').value = filiere.id;
             document.getElementById('edit-nom_filiere').value = filiere.nom;
-            
+
             showPage('modifier-filiere');
         }
-        
+
         // Fonction pour afficher une page spécifique
         function showPage(pageId) {
             document.querySelectorAll('.page-content').forEach(page => {
                 page.style.display = 'none';
             });
-            
+
             document.getElementById(pageId + '-page').style.display = 'block';
-            
+
             document.querySelectorAll('.sidebar .nav-link').forEach(link => {
                 link.classList.remove('active');
             });
-            
+
             const activeLink = document.querySelector(`.sidebar .nav-link[data-page="${pageId}"]`);
             if (activeLink) {
                 activeLink.classList.add('active');
             }
-            
+
             if (pageId === 'dashboard') {
                 loadDashboard();
             } else if (pageId === 'etudiants') {
@@ -1420,27 +1436,27 @@
                 loadFiliereOptions();
             }
         }
-        
+
         // Initialisation de l'application
         document.addEventListener('DOMContentLoaded', function() {
             // Vérifier la session au chargement
             checkSession();
-            
+
             // Gestion de la connexion
             document.getElementById('login-form').addEventListener('submit', async function(e) {
                 e.preventDefault();
-                
+
                 const identifiant = document.getElementById('identifiant').value;
                 const motdepasse = document.getElementById('motdepasse').value;
-                
+
                 console.log("🔐 Tentative de connexion:", { identifiant });
-                
+
                 // Désactiver le bouton pendant la requête
                 const submitBtn = this.querySelector('button[type="submit"]');
                 const originalText = submitBtn.textContent;
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Connexion...';
-                
+
                 try {
                     const response = await fetch('api_auth.php', {
                         method: 'POST',
@@ -1452,10 +1468,10 @@
                             motdepasse
                         })
                     });
-                    
+
                     const result = await response.json();
                     console.log("📋 Réponse serveur:", result);
-                    
+
                     if (result.success) {
                         document.getElementById('login-page').style.display = 'none';
                         document.getElementById('main-app').style.display = 'block';
@@ -1473,21 +1489,43 @@
                     submitBtn.textContent = originalText;
                 }
             });
-            
-            // Gestion de la déconnexion
-            document.getElementById('logout-btn').addEventListener('click', function() {
+
+            // Gestion de la déconnexion - AVEC DESTRUCTION SESSION SERVEUR
+            document.getElementById('logout-btn').addEventListener('click', async function() {
+                try {
+                    // Appeler l'API pour détruire la session côté serveur
+                    const response = await fetch('api_auth.php', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            action: 'logout'
+                        })
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        console.log("✅ Session serveur détruite");
+                    }
+                } catch (error) {
+                    console.error("Erreur lors de la déconnexion serveur:", error);
+                }
+                
+                // Redirection côté client
                 document.getElementById('main-app').style.display = 'none';
                 document.getElementById('login-page').style.display = 'flex';
                 document.getElementById('login-form').reset();
                 showNotification("Déconnexion réussie", "info");
             });
-            
+
             // Gestion du mot de passe oublié avec modal
             document.querySelector('a[href="#"]').addEventListener('click', function(e) {
                 e.preventDefault();
                 showForgotPasswordModal();
             });
-            
+
             // Gestion de la navigation
             document.querySelectorAll('.nav-link[data-page], button[data-page]').forEach(link => {
                 link.addEventListener('click', function() {
@@ -1495,11 +1533,11 @@
                     showPage(page);
                 });
             });
-            
+
             // Gestion de l'ajout d'un étudiant
             document.getElementById('add-student-form').addEventListener('submit', async function(e) {
                 e.preventDefault();
-                
+
                 const nom = document.getElementById('nom').value;
                 const prenom = document.getElementById('prenom').value;
                 const date_naissance = document.getElementById('date_naissance').value;
@@ -1513,7 +1551,7 @@
                 const parcours = document.getElementById('parcours').value;
                 const niveau_etudes = document.getElementById('niveau_etudes').value;
                 const filiere_id = document.getElementById('filiere').value;
-                
+
                 const studentData = {
                     nom,
                     prenom,
@@ -1529,9 +1567,9 @@
                     niveau_etudes,
                     filiere_id: parseInt(filiere_id)
                 };
-                
+
                 const result = await addStudent(studentData);
-                
+
                 if (result.success) {
                     this.reset();
                     showNotification("Étudiant ajouté avec succès !", "success");
@@ -1540,15 +1578,15 @@
                     showNotification("Erreur lors de l'ajout de l'étudiant", "error");
                 }
             });
-            
+
             // Gestion de l'ajout d'une filière
             document.getElementById('add-filiere-form').addEventListener('submit', async function(e) {
                 e.preventDefault();
-                
+
                 const nom = document.getElementById('nom_filiere').value;
-                
+
                 const result = await addFiliere(nom);
-                
+
                 if (result.success) {
                     this.reset();
                     showNotification("Filière ajoutée avec succès !", "success");
@@ -1557,13 +1595,13 @@
                     showNotification("Erreur lors de l'ajout de la filière", "error");
                 }
             });
-            
+
             // Gestion de la modification d'un étudiant
             document.getElementById('edit-student-form').addEventListener('submit', async function(e) {
                 e.preventDefault();
-                
+
                 const id = parseInt(document.getElementById('edit-student-id').value);
-                
+
                 const nom = document.getElementById('edit-nom').value;
                 const prenom = document.getElementById('edit-prenom').value;
                 const date_naissance = document.getElementById('edit-date_naissance').value;
@@ -1577,7 +1615,7 @@
                 const parcours = document.getElementById('edit-parcours').value;
                 const niveau_etudes = document.getElementById('edit-niveau_etudes').value;
                 const filiere_id = document.getElementById('edit-filiere').value;
-                
+
                 const studentData = {
                     id,
                     nom,
@@ -1594,9 +1632,9 @@
                     niveau_etudes,
                     filiere_id: parseInt(filiere_id)
                 };
-                
+
                 const result = await updateStudent(studentData);
-                
+
                 if (result.success) {
                     showNotification("Étudiant modifié avec succès !", "success");
                     showPage('etudiants');
@@ -1604,21 +1642,21 @@
                     showNotification("Erreur lors de la modification de l'étudiant", "error");
                 }
             });
-            
+
             // Gestion de la modification d'une filière
             document.getElementById('edit-filiere-form').addEventListener('submit', async function(e) {
                 e.preventDefault();
-                
+
                 const id = parseInt(document.getElementById('edit-filiere-id').value);
                 const nom = document.getElementById('edit-nom_filiere').value;
-                
+
                 const filiereData = {
                     id,
                     nom
                 };
-                
+
                 const result = await updateFiliere(filiereData);
-                
+
                 if (result.success) {
                     showNotification("Filière modifiée avec succès !", "success");
                     showPage('filieres');
@@ -1626,7 +1664,7 @@
                     showNotification("Erreur lors de la modification de la filière", "error");
                 }
             });
-            
+
             // Charger les options de filière au démarrage
             loadFiliereOptions();
         });
